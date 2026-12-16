@@ -6,3 +6,13 @@ export DATABASE_URL=""
 
 # Optional: URL to load lifesheet.json from (if not set, uses local lifesheet.json)
 export LIFESHEET_JSON_URL=""
+
+# Optional: /visualize in the bot replies with a private link to the user's report, served by web.js.
+# Base URL where web.js is reachable (links are only sent when this is set)
+export PUBLIC_URL=""
+# Key that signs report links (default: derived from TELEGRAM_BOT_TOKEN). Changing it invalidates sent links.
+export REPORT_LINK_SECRET=""
+# How long a report link works, in hours (default: 168)
+export REPORT_LINK_TTL_HOURS=""
+# Time zone used to assign answers to days in served reports (default: the server's; a link can override with ?tz=Area/City)
+export REPORT_TZ=""

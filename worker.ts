@@ -7,6 +7,7 @@ const { Router, Markup, Extra } = require("telegraf");
 let config = require("./classes/config.js");
 let postgres = require("./classes/postgres.js");
 let telegram = require("./classes/telegram.js");
+let reportLink = require("./classes/report_link.js");
 
 import { Command, QuestionToAsk } from "./classes/config.js";
 
@@ -620,7 +621,7 @@ function sendAvailableCommands(ctx: any) {
   const userId = ctx.update?.message?.from?.id ?? ctx.from?.id;
   const replyKeys = (cmds: { [key: string]: Command }) => {
     ctx.reply("Available commands:").then(() => {
-      ctx.reply("\n\n/skip\n/report\n\n/" + Object.keys(cmds).join("\n/"));
+      ctx.reply("\n\n/skip\n/report\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
     });
   };
   if (!userId) {
@@ -630,6 +631,42 @@ function sendAvailableCommands(ctx: any) {
   fetchUserQuestionCommands(userId, (err, cmds) => {
     replyKeys(err ? (config as any).getCommandsForList(null) : cmds);
   });
+}
+
+// Replies with a private, expiring link to the user's report (served by web.js).
+function sendReportLink(ctx: any) {
+  const userId = ctx.update?.message?.from?.id ?? ctx.from?.id;
+  if (!userId) return;
+  const link = reportLink.createLink(userId);
+  if (!link) {
+    console.error("/visualize: can't create report links: " + reportLink.configProblem());
+    ctx.reply("Sorry, reports aren't set up on this server yet.");
+    return;
+  }
+  postgres.client.query(
+    { text: "SELECT 1 FROM raw_data WHERE user_id = $1 LIMIT 1", values: [userId] },
+    (err: Error, res: any) => {
+      if (err) {
+        console.error("/visualize", err);
+        ctx.reply("Sorry, I couldn't look up your data right now, please try again in a minute.");
+        return;
+      }
+      if (res.rows.length === 0) {
+        ctx.reply("You haven't answered any questions yet. Run one of the commands from / first, then send /visualize again.");
+        return;
+      }
+      const until = moment.utc(link.expires).format("D MMM YYYY, HH:mm") + " UTC";
+      ctx.reply(
+        "📊 Here is your LifeSheet report:\n" +
+          link.url +
+          "\n\nThe link works until " +
+          until +
+          ". Anyone who has it can see your answers, so keep it to yourself. Send /visualize again any time for a fresh one.",
+        // No preview: it would make Telegram fetch (and keep a copy of) the report
+        { disable_web_page_preview: true }
+      );
+    }
+  );
 }
 
 function saveLastRun(ctx: any, command: string) {
@@ -731,6 +768,12 @@ function initBot() {
     let key = ctx.match[1];
     console.log("User wants to graph a specific value " + key);
     printGraph(key, ctx, 100, null, false);
+  });
+
+  // Has to come before the catch-all survey command handler below
+  bot.hears(/^\/visualize(@\w+)?$/, ctx => {
+    ensureUserRegistered(ctx);
+    sendReportLink(ctx);
   });
 
   bot.on("location", ctx => {

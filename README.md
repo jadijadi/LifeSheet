@@ -87,6 +87,23 @@ and "What lines up with your days" compares a 0–5 answer (mood by default) on 
 yes/no question. A time filter (30 days, 90 days, 1 year, all time) applies to the whole page, and every
 chart has a data table. Reports contain personal data: `reports/` is git-ignored.
 
+#### From Telegram: `/visualize`
+
+Sending `/visualize` to the bot replies with a private link to that user's report. `web.js` builds the
+page fresh on each visit, so it always shows the latest answers. To turn it on, set `PUBLIC_URL` to
+where `web.js` is reachable (for example `https://your-app.herokuapp.com`) for both the worker and
+the web process.
+
+- Links are signed and expire (one week by default, `REPORT_LINK_TTL_HOURS`). Changing the user id or
+  the expiry in a link breaks the signature. Nothing is stored: sending `/visualize` again gives a new link.
+- The signing key is `REPORT_LINK_SECRET`, or one derived from `TELEGRAM_BOT_TOKEN` if that isn't set.
+  Changing it invalidates every link already sent.
+- Anyone who has a link can see that report until it expires. The bot says so, turns off Telegram's link
+  preview, and the page is served with `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and
+  `X-Robots-Tag: noindex`.
+- Answers are grouped into days in `REPORT_TZ`, or the server's time zone if that isn't set (UTC on
+  Heroku). Add `?tz=Area/City` to a link to use another time zone.
+
 ---
 
 ### Questions to answer

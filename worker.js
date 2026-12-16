@@ -6,6 +6,7 @@ var _a = require("telegraf"), Router = _a.Router, Markup = _a.Markup, Extra = _a
 var config = require("./classes/config.js");
 var postgres = require("./classes/postgres.js");
 var telegram = require("./classes/telegram.js");
+var reportLink = require("./classes/report_link.js");
 var bot = telegram.bot;
 var userState = new Map();
 function getState(ctx) {
@@ -444,7 +445,7 @@ function sendAvailableCommands(ctx) {
     var userId = (_d = (_c = (_b = (_a = ctx.update) === null || _a === void 0 ? void 0 : _a.message) === null || _b === void 0 ? void 0 : _b.from) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : (_f = ctx.from) === null || _f === void 0 ? void 0 : _f.id;
     var replyKeys = function (cmds) {
         ctx.reply("Available commands:").then(function () {
-            ctx.reply("\n\n/skip\n/report\n\n/" + Object.keys(cmds).join("\n/"));
+            ctx.reply("\n\n/skip\n/report\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
         });
     };
     if (!userId) {
@@ -453,6 +454,35 @@ function sendAvailableCommands(ctx) {
     }
     fetchUserQuestionCommands(userId, function (err, cmds) {
         replyKeys(err ? config.getCommandsForList(null) : cmds);
+    });
+}
+function sendReportLink(ctx) {
+    var _a, _b, _c, _d, _f;
+    var userId = (_d = (_c = (_b = (_a = ctx.update) === null || _a === void 0 ? void 0 : _a.message) === null || _b === void 0 ? void 0 : _b.from) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : (_f = ctx.from) === null || _f === void 0 ? void 0 : _f.id;
+    if (!userId)
+        return;
+    var link = reportLink.createLink(userId);
+    if (!link) {
+        console.error("/visualize: can't create report links: " + reportLink.configProblem());
+        ctx.reply("Sorry, reports aren't set up on this server yet.");
+        return;
+    }
+    postgres.client.query({ text: "SELECT 1 FROM raw_data WHERE user_id = $1 LIMIT 1", values: [userId] }, function (err, res) {
+        if (err) {
+            console.error("/visualize", err);
+            ctx.reply("Sorry, I couldn't look up your data right now, please try again in a minute.");
+            return;
+        }
+        if (res.rows.length === 0) {
+            ctx.reply("You haven't answered any questions yet. Run one of the commands from / first, then send /visualize again.");
+            return;
+        }
+        var until = moment.utc(link.expires).format("D MMM YYYY, HH:mm") + " UTC";
+        ctx.reply("📊 Here is your LifeSheet report:\n" +
+            link.url +
+            "\n\nThe link works until " +
+            until +
+            ". Anyone who has it can see your answers, so keep it to yourself. Send /visualize again any time for a fresh one.", { disable_web_page_preview: true });
     });
 }
 function saveLastRun(ctx, command) {
@@ -535,6 +565,10 @@ function initBot() {
         var key = ctx.match[1];
         console.log("User wants to graph a specific value " + key);
         printGraph(key, ctx, 100, null, false);
+    });
+    bot.hears(/^\/visualize(@\w+)?$/, function (ctx) {
+        ensureUserRegistered(ctx);
+        sendReportLink(ctx);
     });
     bot.on("location", function (ctx) {
         ensureUserRegistered(ctx);

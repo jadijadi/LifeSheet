@@ -2,6 +2,8 @@
 var http = require("http");
 const moment = require("moment");
 let postgres = require("./classes/postgres.js");
+const reportLink = require("./classes/report_link.js");
+const report = require("./visualizer/report.js");
 
 // State
 var lastFetchedData = {};
@@ -249,8 +251,72 @@ function updateOverviewTable() {
 setInterval(updateOverviewTable, 60 * 60 * 1000);
 updateOverviewTable();
 
+// Reports are personal: never cache them, never index them, and never send the
+// signed URL on as a Referer (the page loads map tiles from other sites).
+const REPORT_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Content-Type-Options": "nosniff"
+};
+
+function sendMessagePage(res, status, title, message) {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  res.writeHead(status, REPORT_HEADERS);
+  res.end(
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+      `<title>${esc(title)}</title><style>body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#191919}` +
+      `@media (prefers-color-scheme:dark){body{background:#111;color:#efefef}}p{color:#888}</style></head>` +
+      `<body><h1>${esc(title)}</h1><p>${esc(message)}</p></body></html>`
+  );
+}
+
+// GET /report/<user id>/<expiry>/<signature>[?tz=Area/City]: the links the bot sends for /visualize
+function serveReport(req, res, pathname, searchParams) {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, { Allow: "GET, HEAD" });
+    return res.end();
+  }
+  const check = reportLink.verifyPath(pathname);
+  if (check.status === "expired") {
+    return sendMessagePage(res, 410, "This link has expired", "Send /visualize to the bot again to get a fresh link to your report.");
+  }
+  if (check.status === "unconfigured") {
+    return sendMessagePage(res, 503, "Reports are not set up", "The server has no key to check report links with.");
+  }
+  if (check.status !== "ok") {
+    return sendMessagePage(res, 404, "Report not found", "This link is not valid. Send /visualize to the bot to get a link to your report.");
+  }
+  const tzParam = searchParams.get("tz");
+  const tz = tzParam && report.isValidTz(tzParam) ? tzParam : process.env.REPORT_TZ || undefined;
+  report
+    .findUser(postgres.client, check.userId)
+    .then(user => {
+      if (!user) {
+        return sendMessagePage(res, 404, "Nothing to show yet", "Answer a few questions in the bot first, then send /visualize again.");
+      }
+      return report.renderReport(postgres.client, user, { tz: tz }).then(html => {
+        res.writeHead(200, REPORT_HEADERS);
+        res.end(req.method === "HEAD" ? undefined : html);
+      });
+    })
+    .catch(err => {
+      console.error("Rendering report failed for user " + check.userId, err);
+      sendMessagePage(res, 500, "Something went wrong", "The report could not be built right now. Please try again in a minute.");
+    });
+}
+
 http
   .createServer(function(req, res) {
+    let parsed = null;
+    try {
+      parsed = new URL(req.url || "/", "http://localhost");
+    } catch (e) {}
+    if (parsed && parsed.pathname.indexOf("/report/") === 0) {
+      return serveReport(req, res, parsed.pathname, parsed.searchParams);
+    }
+
     // Verify the GET parameter "password" includes our keyphrase
     res.writeHead(200, {
       "Content-Type": "application/json",

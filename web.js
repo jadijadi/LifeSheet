@@ -3,6 +3,8 @@ exports.__esModule = true;
 var http = require("http");
 var moment = require("moment");
 var postgres = require("./classes/postgres.js");
+var reportLink = require("./classes/report_link.js");
+var report = require("./visualizer/report.js");
 var lastFetchedData = {};
 function loadCurrentData(key) {
     console.log("Refreshing latest " + key + " entry...");
@@ -196,8 +198,63 @@ function updateOverviewTable() {
 }
 setInterval(updateOverviewTable, 60 * 60 * 1000);
 updateOverviewTable();
+var REPORT_HEADERS = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff"
+};
+function sendMessagePage(res, status, title, message) {
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]); }); };
+    res.writeHead(status, REPORT_HEADERS);
+    res.end("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
+        ("<title>" + esc(title) + "</title><style>body{font:16px/1.5 -apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#191919}") +
+        "@media (prefers-color-scheme:dark){body{background:#111;color:#efefef}}p{color:#888}</style></head>" +
+        ("<body><h1>" + esc(title) + "</h1><p>" + esc(message) + "</p></body></html>"));
+}
+function serveReport(req, res, pathname, searchParams) {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+        res.writeHead(405, { Allow: "GET, HEAD" });
+        return res.end();
+    }
+    var check = reportLink.verifyPath(pathname);
+    if (check.status === "expired") {
+        return sendMessagePage(res, 410, "This link has expired", "Send /visualize to the bot again to get a fresh link to your report.");
+    }
+    if (check.status === "unconfigured") {
+        return sendMessagePage(res, 503, "Reports are not set up", "The server has no key to check report links with.");
+    }
+    if (check.status !== "ok") {
+        return sendMessagePage(res, 404, "Report not found", "This link is not valid. Send /visualize to the bot to get a link to your report.");
+    }
+    var tzParam = searchParams.get("tz");
+    var tz = tzParam && report.isValidTz(tzParam) ? tzParam : process.env.REPORT_TZ || undefined;
+    report
+        .findUser(postgres.client, check.userId)
+        .then(function (user) {
+        if (!user) {
+            return sendMessagePage(res, 404, "Nothing to show yet", "Answer a few questions in the bot first, then send /visualize again.");
+        }
+        return report.renderReport(postgres.client, user, { tz: tz }).then(function (html) {
+            res.writeHead(200, REPORT_HEADERS);
+            res.end(req.method === "HEAD" ? undefined : html);
+        });
+    })["catch"](function (err) {
+        console.error("Rendering report failed for user " + check.userId, err);
+        sendMessagePage(res, 500, "Something went wrong", "The report could not be built right now. Please try again in a minute.");
+    });
+}
 http
     .createServer(function (req, res) {
+    var parsed = null;
+    try {
+        parsed = new URL(req.url || "/", "http://localhost");
+    }
+    catch (e) { }
+    if (parsed && parsed.pathname.indexOf("/report/") === 0) {
+        return serveReport(req, res, parsed.pathname, parsed.searchParams);
+    }
     res.writeHead(200, {
         "Content-Type": "application/json",
         "Access-Control-Allow-Origin": "*",
