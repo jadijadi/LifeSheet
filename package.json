@@ -5,7 +5,8 @@
         "dev": "source .keys && npm run prettier && npm run typescript && heroku local",
         "web": "node web.js",
         "worker": "node worker.js",
-        "scheduler": "node scheduler.js"
+        "scheduler": "node scheduler.js",
+        "visualize": "node visualizer/visualize.js"
     },
     "dependencies": {
         "js-yaml": "^4.1.1",

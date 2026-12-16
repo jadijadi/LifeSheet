@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<!--__HEAD_EXTRA__-->
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f5f5f3;
+    --surface-1: #ffffff;
+    --surface-2: #f2f2f0;
+    --grid: #e6e6e6;
+    --border: #e4e4e0;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --no: #bdbdbd;
+    --empty: #ededeb;
+    --seq-1: #cce3fd;
+    --seq-2: #84b9f3;
+    --seq-3: #338ced;
+    --seq-4: #1b64be;
+    --seq-5: #0e3d7e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #111111;
+      --surface-1: #191919;
+      --surface-2: #222222;
+      --grid: #303030;
+      --border: #2c2c2c;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --no: #5c5c5c;
+      --empty: #262626;
+      --seq-1: #0f4a96;
+      --seq-2: #2370cd;
+      --seq-3: #338ced;
+      --seq-4: #6aabf1;
+      --seq-5: #b6d5f8;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --grid: #303030;
+    --border: #2c2c2c;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --no: #5c5c5c;
+    --empty: #262626;
+    --seq-1: #0f4a96;
+    --seq-2: #2370cd;
+    --seq-3: #338ced;
+    --seq-4: #6aabf1;
+    --seq-5: #b6d5f8;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 32px 24px 64px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--text-secondary); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+             margin: 20px 0 8px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: var(--page); }
+  .seg { display: inline-flex; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .seg button { font: inherit; border: 0; background: none; color: var(--text-secondary); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+  .seg button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  nav.toc a { color: var(--text-secondary); text-decoration: none; }
+  nav.toc a:hover { color: var(--text-primary); text-decoration: underline; }
+  h2 { font-size: 20px; margin: 36px 0 2px; }
+  h2 + .lede { color: var(--text-secondary); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 12px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h3 { font-size: 15px; margin: 0; }
+  .card .sub { color: var(--text-secondary); font-size: 12px; margin: 2px 0 12px; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-secondary); margin-left: 6px; vertical-align: 1px; font-weight: 500; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .tile { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .tile .label { color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile .note { color: var(--text-secondary); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .overview .tile .value { font-size: 26px; }
+  .chart-title { font-size: 12px; color: var(--text-secondary); margin: 10px 0 4px; font-weight: 600; }
+  .chart { width: 100%; min-height: 20px; }
+  .chart svg { display: block; overflow: visible; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 4px 20px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .legend i.dot { border-radius: 50%; }
+  .legend i.line { height: 2px; width: 14px; border-radius: 1px; vertical-align: 3px; }
+  .legend i.ref { height: 0; width: 14px; border-top: 1.5px dashed var(--text-secondary); vertical-align: 3px; border-radius: 0; }
+  svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg text.strong { fill: var(--text-primary); font-weight: 600; }
+  .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+  .refline { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .xh { stroke: var(--text-secondary); stroke-width: 1; pointer-events: none; }
+  [data-tip] { cursor: default; }
+  .empty { color: var(--text-secondary); font-style: italic; margin: 8px 0; }
+  details.tbl { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  details.tbl summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
+  .scroll { max-height: 280px; overflow: auto; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  th { position: sticky; top: 0; background: var(--surface-1); color: var(--text-secondary); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  .entries { list-style: none; margin: 6px 0 0; padding: 0; max-height: 320px; overflow: auto; }
+  .entries li { padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .entries time { color: var(--text-secondary); font-size: 12px; display: block; }
+  .entries a { color: var(--series-1); }
+  input[type="search"], select { font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  input[type="search"] { width: 100%; }
+  .map { height: 340px; border-radius: 8px; overflow: hidden; }
+  .missing { color: var(--text-secondary); font-size: 13px; }
+  .tip { position: fixed; z-index: 1000; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+         border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.14); border-radius: 8px; padding: 7px 10px;
+         font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: pre-line; max-width: 280px; }
+  .tip b { font-weight: 600; }
+  footer { margin-top: 40px; color: var(--text-secondary); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="wrap">
+    <header>
+      <h1 id="title">LifeSheet</h1>
+      <p id="subtitle"></p>
+    </header>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Time period" id="periods"></div>
+      <nav class="toc" id="toc" aria-label="Sections"></nav>
+    </div>
+    <main id="app"></main>
+    <footer id="footer"></footer>
+  </div>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+</div>
+<script id="lifesheet-data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+
+  const DATA = JSON.parse(document.getElementById("lifesheet-data").textContent);
+  const DAY = 864e5;
+  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const TYPE_LABEL = { range: "scale 0–5", number: "number", boolean: "yes / no", text: "text", location: "location" };
+  const PERIODS = [["30", "30 days"], ["90", "90 days"], ["365", "1 year"], ["all", "All time"]];
+  const STOPWORDS = new Set(("a an and are as at be been but by for from had has have i i'm im in is it it's its just me my " +
+    "of on or our so that the their them then there this to too was we were what when with you your not no yes do did " +
+    "very more much really some about into out up get got go going will would can could should all also than")
+    .split(" "));
+
+  const app = document.getElementById("app");
+  const tip = document.getElementById("tip");
+  const state = { period: "all", insightKey: null };
+  let mounts = [];
+  let chartSeq = 0;
+  const charts = {};
+
+  // ---------- helpers ----------
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  function fmt(v, digits) {
+    if (v == null || isNaN(v)) return "–";
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (a >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+    if (digits != null) return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(v);
+    return nf.format(v);
+  }
+  const pct = v => (v == null || isNaN(v) ? "–" : Math.round(v * 100) + "%");
+  const parseDay = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const dayStr = ms => new Date(ms).toISOString().slice(0, 10);
+  const weekday = ms => (new Date(ms).getUTCDay() + 6) % 7;
+  const prettyDay = s => { const d = new Date(parseDay(s)); return WEEKDAYS[weekday(d.getTime())] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const shortDay = s => { const d = new Date(parseDay(s)); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const plural = (n, w) => fmt(n) + " " + w + (n === 1 ? "" : "s");
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const avg = a => (a.length ? sum(a) / a.length : null);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const uid = () => "c" + (++chartSeq);
+
+  function cutoff() {
+    if (state.period === "all") return null;
+    return dayStr(parseDay(DATA.anchor) - (Number(state.period) - 1) * DAY);
+  }
+  const inPeriod = d => { const c = cutoff(); return (!c || d >= c) && d <= DATA.anchor; };
+
+  function niceTicks(min, max, count) {
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min;
+    const raw = span / Math.max(1, count);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v / step) * step);
+    return ticks;
+  }
+
+  function timeTicks(t0, t1, width) {
+    const span = (t1 - t0) / DAY;
+    const maxLabels = Math.max(2, Math.floor(width / 70));
+    let ticks = [];
+    if (span <= 70) {
+      let t = t0 + ((7 - weekday(t0)) % 7) * DAY; // Mondays
+      for (; t <= t1; t += 7 * DAY) ticks.push([t, new Date(t).getUTCDate() + " " + MONTHS[new Date(t).getUTCMonth()]]);
+    } else if (span <= 900) {
+      const d = new Date(t0); let y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+      for (;;) {
+        if (m > 11) { y++; m = 0; }
+        const t = Date.UTC(y, m, 1); if (t > t1) break;
+        ticks.push([t, m === 0 ? String(y) : MONTHS[m]]); m++;
+      }
+    } else {
+      for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) <= t1; y++) ticks.push([Date.UTC(y, 0, 1), String(y)]);
+    }
+    if (ticks.length > maxLabels) {
+      const k = Math.ceil(ticks.length / maxLabels);
+      ticks = ticks.filter((_, i) => i % k === 0);
+    }
+    return ticks;
+  }
+
+  // Rounded-end bar: square at the baseline, 4px radius at the data end.
+  function vbar(x, y, w, h) {
+    if (h <= 0) return "";
+    const r = Math.min(4, h, w / 2);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+  function hbar(x, y, w, h) {
+    if (w <= 0) return "";
+    const r = Math.min(4, w, h / 2);
+    return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+  }
+
+  function mount(draw) { const id = uid(); mounts.push({ id, draw }); return `<div class="chart" id="${id}"></div>`; }
+  const tipAttr = text => `data-tip="${esc(text)}"`;
+
+  // ---------- charts ----------
+
+  // Time series: daily values as dots, plus a 7-day average line when there are enough days.
+  function lineChart(opts) {
+    return mount((w, el) => {
+      const pts = opts.pts;
+      if (!pts.length) return `<p class="empty">No answers in this period.</p>`;
+      const H = opts.height || 200, m = { l: 40, r: 44, t: 12, b: 24 };
+      const pw = Math.max(40, w - m.l - m.r), ph = H - m.t - m.b;
+      let t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+      if (t0 === t1) { t0 -= 3 * DAY; t1 += 3 * DAY; }
+      const vals = pts.map(p => p.y);
+      let yMin = opts.yMin != null ? opts.yMin : Math.min.apply(null, vals);
+      let yMax = opts.yMax != null ? opts.yMax : Math.max.apply(null, vals);
+      const ticks = opts.yTicks || niceTicks(yMin, yMax, 4);
+      if (opts.yMin == null) yMin = ticks[0];
+      if (opts.yMax == null) yMax = ticks[ticks.length - 1];
+      const x = t => m.l + (t - t0) / (t1 - t0) * pw;
+      const y = v => m.t + ph - (v - yMin) / ((yMax - yMin) || 1) * ph;
+
+      // 7-day rolling average over calendar days
+      const smooth = pts.length > 14;
+      if (smooth) {
+        let j = 0, acc = 0;
+        for (let i = 0; i < pts.length; i++) {
+          acc += pts[i].y;
+          while (pts[j].t < pts[i].t - 6 * DAY) { acc -= pts[j].y; j++; }
+          pts[i].roll = acc / (i - j + 1);
+        }
+      }
+      let s = `<svg width="${w}" height="${H}" role="img" aria-label="${esc(opts.label || "Line chart")}">`;
+      ticks.forEach(v => {
+        s += `<line class="gridline" x1="${m.l}" x2="${m.l + pw}" y1="${y(v)}" y2="${y(v)}"/>`;
+        s += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(opts.yFmt ? opts.yFmt(v) : fmt(v))}</text>`;
+      });
+      timeTicks(t0, t1, pw).forEach(([t, label]) => {
+        s += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${esc(label)}</text>`;
+      });
+      if (opts.ref != null) {
+        s += `<line class="refline" x1="${m.l}" x2="${m.l + pw}" y1="${y(opts.ref.value)}" y2="${y(opts.ref.value)}"/>`;
+      }
+      const dense = pts.length > 120;
+      if (smooth) {
+        pts.forEach(p => { s += `<circle cx="${x(p.t)}" cy="${y(p.y)}" r="${dense ? 2 : 3}" fill="var(--series-1)" fill-opacity=".3"/>`; });
+        s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + "," + y(p.roll).toFixed(1)).join("")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      } else {
+        if (pts.length > 1) s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + "," + y(p.y).toFixed(1)).join("")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
+        pts.forEach(p => { s += `<circle cx="${x(p.t)}" cy="${y(p.y)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`; });
+      }
+      const last = pts[pts.length - 1];
+      const lastV = smooth ? last.roll : last.y;
+      s += `<circle cx="${x(last.t)}" cy="${y(lastV)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+      const endY = y(lastV) + 4;
+      s += `<text class="strong" x="${x(last.t) + 8}" y="${endY}">${esc(opts.yFmt ? opts.yFmt(lastV) : fmt(lastV, 1))}</text>`;
+      if (opts.ref != null) {
+        // Keep the reference label clear of the end label: both sit just right of the plot.
+        const refLine = y(opts.ref.value);
+        let refY = refLine - 6;
+        if (Math.abs(refY - endY) < 13) refY = refLine <= y(lastV) ? endY - 13 : endY + 13;
+        s += `<text x="${m.l + pw + 8}" y="${refY}" text-anchor="start">${esc(opts.ref.label)}</text>`;
+      }
+      // hover layer
+      const id = el.id;
+      s += `<line class="xh" id="${id}-xh" y1="${m.t}" y2="${m.t + ph}" visibility="hidden"/>`;
+      s += `<circle id="${id}-fd" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden" pointer-events="none"/>`;
+      s += `<rect class="hit" data-line="${id}" x="${m.l - 4}" y="0" width="${pw + 8}" height="${H}" fill="transparent"/>`;
+      s += `</svg>`;
+      charts[id] = { pts, x, y, smooth, opts };
+      return s;
+    });
+  }
+
+  function lineHover(evt, rect) {
+    const id = rect.getAttribute("data-line"), c = charts[id];
+    if (!c) return;
+    const svg = rect.ownerSVGElement, box = svg.getBoundingClientRect();
+    const mx = evt.clientX - box.left;
+    let lo = 0, hi = c.pts.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (c.x(c.pts[mid].t) < mx) lo = mid; else hi = mid; }
+    const p = Math.abs(c.x(c.pts[lo].t) - mx) < Math.abs(c.x(c.pts[hi].t) - mx) ? c.pts[lo] : c.pts[hi];
+    const xh = document.getElementById(id + "-xh"), fd = document.getElementById(id + "-fd");
+    const px = c.x(p.t), py = c.y(c.smooth ? p.roll : p.y);
+    xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.setAttribute("visibility", "visible");
+    fd.setAttribute("cx", px); fd.setAttribute("cy", py); fd.setAttribute("visibility", "visible");
+    const f = c.opts.yFmt || (v => fmt(v));
+    let text = prettyDay(dayStr(p.t)) + "\n" + (c.opts.valueName || "Value") + ": " + f(p.y);
+    if (p.n > 1) text += " (average of " + p.n + ")";
+    if (c.smooth) text += "\n7-day average: " + f(p.roll);
+    if (p.note) text += "\n" + p.note;
+    showTip(text, evt);
+  }
+  function lineLeave(rect) {
+    const id = rect.getAttribute("data-line");
+    ["-xh", "-fd"].forEach(sfx => { const e = document.getElementById(id + sfx); if (e) e.setAttribute("visibility", "hidden"); });
+    hideTip();
+  }
+
+  // Vertical columns, e.g. average per weekday or per month.
+  function columnChart(opts) {
+    return mount(w => {
+      const items = opts.items;
+      if (!items.length || items.every(i => i.value == null)) return `<p class="empty">Not enough answers in this period.</p>`;
+      const H = opts.height || 150, m = { l: 40, r: 8, t: 16, b: 22 };
+      const pw = Math.max(40, w - m.l - m.r), ph = H - m.t - m.b;
+      const vals = items.map(i => i.value).filter(v => v != null);
+      const yMax = opts.yMax != null ? opts.yMax : niceTicks(0, Math.max.apply(null, vals), 3).slice(-1)[0];
+      const ticks = opts.yTicks || niceTicks(0, yMax, 3).filter(v => v <= yMax);
+      const y = v => m.t + ph - v / (yMax || 1) * ph;
+      const band = pw / items.length, bw = Math.min(24, Math.max(2, band - 2));
+      const every = Math.ceil((opts.labelWidth || 30) / band);
+      const maxV = Math.max.apply(null, vals);
+      let s = `<svg width="${w}" height="${H}" role="img" aria-label="${esc(opts.label || "Column chart")}">`;
+      ticks.forEach(v => {
+        s += `<line class="gridline" x1="${m.l}" x2="${m.l + pw}" y1="${y(v)}" y2="${y(v)}"/>`;
+        s += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(opts.yFmt ? opts.yFmt(v) : fmt(v))}</text>`;
+      });
+      let labelledMax = false;
+      items.forEach((it, i) => {
+        const cx = m.l + band * i + band / 2;
+        if (it.value != null) {
+          const top = y(it.value);
+          s += `<path d="${vbar(cx - bw / 2, top, bw, m.t + ph - top)}" fill="var(--series-1)"/>`;
+          if (!labelledMax && it.value === maxV) {
+            labelledMax = true;
+            s += `<text class="strong" x="${cx}" y="${top - 5}" text-anchor="middle">${esc(opts.yFmt ? opts.yFmt(it.value) : fmt(it.value, 1))}</text>`;
+          }
+        }
+        if (i % every === 0) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${esc(it.label)}</text>`;
+        s += `<rect x="${m.l + band * i}" y="${m.t}" width="${band}" height="${ph + m.b}" fill="transparent" ${tipAttr(it.tip)}/>`;
+      });
+      return s + `</svg>`;
+    });
+  }
+
+  // Horizontal bars with a label column and the value at the tip.
+  function barList(opts) {
+    return mount(w => {
+      const items = opts.items;
+      if (!items.length) return `<p class="empty">Not enough answers in this period.</p>`;
+      const row = 26, bh = 14;
+      const labelW = Math.min(Math.round(w * 0.45), Math.max.apply(null, items.map(i => i.label.length)) * 6.6 + 10);
+      const valW = 44, pw = Math.max(20, w - labelW - valW);
+      const maxV = Math.max(1, Math.max.apply(null, items.map(i => i.value)));
+      const maxChars = Math.floor((labelW - 10) / 6.4);
+      let s = `<svg width="${w}" height="${items.length * row}" role="img" aria-label="${esc(opts.label || "Bar chart")}">`;
+      items.forEach((it, i) => {
+        const yy = i * row, bw = it.value / maxV * pw;
+        const lbl = it.label.length > maxChars ? it.label.slice(0, maxChars - 1) + "…" : it.label;
+        s += `<text x="${labelW - 10}" y="${yy + row / 2 + 4}" text-anchor="end">${esc(lbl)}</text>`;
+        s += `<path d="${hbar(labelW, yy + (row - bh) / 2, Math.max(bw, it.value > 0 ? 2 : 0), bh)}" fill="var(--series-1)"/>`;
+        s += `<text class="strong" x="${labelW + bw + 6}" y="${yy + row / 2 + 4}">${esc(it.valueLabel != null ? it.valueLabel : fmt(it.value))}</text>`;
+        s += `<rect x="0" y="${yy}" width="${w}" height="${row}" fill="transparent" ${tipAttr(it.tip)}/>`;
+      });
+      return s + `</svg>`;
+    });
+  }
+
+  // GitHub-style calendar: one row of weeks per year, most recent year first.
+  function calendar(opts) {
+    return mount(w => {
+      const from = opts.from, to = opts.to;
+      if (!from || from > to) return `<p class="empty">No answers in this period.</p>`;
+      const gap = 2, left = 30;
+      const cell = clamp(Math.floor((w - left) / 53) - gap, 5, 16);
+      const step = cell + gap, top = 16, yearH = top + 7 * step + 14;
+      const y0 = +from.slice(0, 4), y1 = +to.slice(0, 4);
+      let s = "", h = 0;
+      for (let yr = y1; yr >= y0; yr--) {
+        const start = Math.max(parseDay(from), Date.UTC(yr, 0, 1)), end = Math.min(parseDay(to), Date.UTC(yr, 11, 31));
+        const gridStart = start - weekday(start) * DAY;
+        if (y1 > y0) s += `<text class="strong" x="0" y="${h + top + 3 * step + 8}">${yr}</text>`;
+        else ["Mon", "", "Wed", "", "Fri", "", ""].forEach((d, i) => { if (d) s += `<text x="0" y="${h + top + i * step + cell - 1}">${d}</text>`; });
+        let lastMonth = -1;
+        for (let t = start; t <= end; t += DAY) {
+          const col = Math.floor((t - gridStart) / DAY / 7), r = weekday(t);
+          const cx = left + col * step, cy = h + top + r * step;
+          const dt = new Date(t);
+          if (dt.getUTCMonth() !== lastMonth && (r === 0 || t === start)) {
+            s += `<text x="${cx}" y="${h + 11}">${MONTHS[dt.getUTCMonth()]}</text>`;
+            lastMonth = dt.getUTCMonth();
+          }
+          const d = dayStr(t), v = opts.values.get(d);
+          s += `<rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" rx="2" fill="${v == null ? "var(--empty)" : opts.color(v)}" ${tipAttr(opts.tip(d, v))}/>`;
+        }
+        h += yearH;
+      }
+      return `<svg width="${w}" height="${h}" role="img" aria-label="${esc(opts.label || "Calendar")}">${s}</svg>`;
+    });
+  }
+
+  // Two dots per row (no / yes) on a shared scale.
+  function dumbbell(opts) {
+    return mount(w => {
+      const items = opts.items;
+      const row = 30, labelW = Math.min(Math.round(w * 0.4), Math.max.apply(null, items.map(i => i.label.length)) * 6.6 + 12);
+      const diffW = 48, m = { t: 18 }, pw = Math.max(40, w - labelW - diffW - 10);
+      const x = v => labelW + (v - opts.min) / (opts.max - opts.min) * pw;
+      const maxChars = Math.floor((labelW - 12) / 6.4);
+      let s = `<svg width="${w}" height="${items.length * row + m.t}" role="img" aria-label="${esc(opts.label)}">`;
+      niceTicks(opts.min, opts.max, 5).filter(v => v >= opts.min && v <= opts.max).forEach(v => {
+        s += `<line class="gridline" x1="${x(v)}" x2="${x(v)}" y1="${m.t - 4}" y2="${items.length * row + m.t}"/>`;
+        s += `<text x="${x(v)}" y="10" text-anchor="middle">${fmt(v)}</text>`;
+      });
+      items.forEach((it, i) => {
+        const cy = m.t + i * row + row / 2;
+        const lbl = it.label.length > maxChars ? it.label.slice(0, maxChars - 1) + "…" : it.label;
+        s += `<text x="${labelW - 12}" y="${cy + 4}" text-anchor="end">${esc(lbl)}</text>`;
+        s += `<line x1="${x(it.no)}" x2="${x(it.yes)}" y1="${cy}" y2="${cy}" stroke="var(--grid)" stroke-width="2"/>`;
+        s += `<circle cx="${x(it.no)}" cy="${cy}" r="5" fill="var(--series-2)" stroke="var(--surface-1)" stroke-width="2"/>`;
+        s += `<circle cx="${x(it.yes)}" cy="${cy}" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+        const d = it.yes - it.no;
+        s += `<text class="strong" x="${w - 4}" y="${cy + 4}" text-anchor="end">${d >= 0 ? "+" : "−"}${fmt(Math.abs(d), 2)}</text>`;
+        s += `<rect x="0" y="${cy - row / 2}" width="${w}" height="${row}" fill="transparent" ${tipAttr(it.tip)}/>`;
+      });
+      return s + `</svg>`;
+    });
+  }
+
+  // ---------- tooltip ----------
+  function showTip(text, evt) {
+    tip.textContent = text;
+    tip.hidden = false;
+    const pad = 14, r = tip.getBoundingClientRect();
+    let left = evt.clientX + pad, top = evt.clientY + pad;
+    if (left + r.width > window.innerWidth - 8) left = evt.clientX - r.width - pad;
+    if (top + r.height > window.innerHeight - 8) top = evt.clientY - r.height - pad;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  document.addEventListener("mousemove", evt => {
+    const t = evt.target;
+    if (t.closest && t.closest("[data-line]")) return lineHover(evt, t.closest("[data-line]"));
+    const el = t.closest && t.closest("[data-tip]");
+    if (el && el.getAttribute("data-tip")) showTip(el.getAttribute("data-tip"), evt); else hideTip();
+  });
+  document.addEventListener("mouseout", evt => {
+    const t = evt.target;
+    if (t.closest && t.closest("[data-line]") && !(evt.relatedTarget && evt.relatedTarget.closest && evt.relatedTarget.closest("[data-line]"))) lineLeave(t.closest("[data-line]"));
+  });
+
+  // ---------- shared pieces ----------
+  const tiles = list => `<div class="tiles">${list.map(([label, value, note]) =>
+    `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${note ? `<div class="note">${esc(note)}</div>` : ""}</div>`).join("")}</div>`;
+  function table(headers, rows) {
+    return `<details class="tbl"><summary>Data table (${plural(rows.length, "row")})</summary><div class="scroll"><table><thead><tr>${headers.map(h =>
+      `<th class="${h.num ? "num" : ""}">${esc(h.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r =>
+      `<tr>${r.map((c, i) => `<td class="${headers[i].num ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+  }
+  function cardHead(s, extra) {
+    const keyNote = s.title !== s.key ? s.key + " · " : "";
+    return `<h3>${esc(s.title)}<span class="badge">${esc(TYPE_LABEL[s.type] || s.type)}</span></h3>
+      <p class="sub">${esc(keyNote)}${extra || ""}</p>`;
+  }
+  const filteredDays = s => (s.days || []).filter(d => inPeriod(d[0]));
+  const dayPts = days => days.map(d => ({ t: parseDay(d[0]), y: d[1], n: d[2] }));
+  function longestRun(daysSet) {
+    const sorted = Array.from(daysSet).sort();
+    let best = 0, run = 0, prev = null;
+    sorted.forEach(d => { const t = parseDay(d); run = prev != null && t - prev === DAY ? run + 1 : 1; best = Math.max(best, run); prev = t; });
+    return best;
+  }
+  function currentRun(daysSet, endDay) {
+    let t = parseDay(endDay), n = 0;
+    while (daysSet.has(dayStr(t))) { n++; t -= DAY; }
+    return n;
+  }
+  function weekdayAverages(days) {
+    const b = WEEKDAYS.map(() => []);
+    days.forEach(d => b[weekday(parseDay(d[0]))].push(d[1]));
+    return b.map((vals, i) => ({ label: WEEKDAYS[i], value: avg(vals), n: vals.length }));
+  }
+  function monthBuckets(days, fn) {
+    const map = new Map();
+    days.forEach(d => { const k = d[0].slice(0, 7); if (!map.has(k)) map.set(k, []); map.get(k).push(d); });
+    return Array.from(map.entries()).map(([k, list]) => {
+      const mo = +k.slice(5, 7) - 1;
+      // With more than a year of months, January carries the year instead
+      return Object.assign({ key: k, label: map.size > 12 && mo === 0 ? k.slice(0, 4) : MONTHS[mo] }, fn(list, k));
+    });
+  }
+  const monthName = k => MONTHS[+k.slice(5, 7) - 1] + " " + k.slice(0, 4);
+  function seqColor(v, min, max) {
+    const f = (v - min) / ((max - min) || 1);
+    return "var(--seq-" + clamp(1 + Math.floor(f * 4.999), 1, 5) + ")";
+  }
+  function seqLegend(lo, hi) {
+    return `<div class="legend"><span>${esc(lo)}</span>${[1, 2, 3, 4, 5].map(i => `<span><i style="background:var(--seq-${i});margin:0"></i></span>`).join("")}<span>${esc(hi)}</span><span style="margin-left:8px"><i style="background:var(--empty)"></i>no answer</span></div>`;
+  }
+
+  // ---------- cards per question type ----------
+
+  function rangeCard(s) {
+    const days = filteredDays(s);
+    const labels = s.buttons || {};
+    const lbl = v => (labels[String(v)] ? v + " · " + labels[String(v)] : String(v));
+    if (!days.length) return `<section class="card">${cardHead(s)}<p class="empty">No answers in this period.</p></section>`;
+    const hist = [0, 0, 0, 0, 0, 0, 0];
+    days.forEach(d => (d[5] || []).forEach((c, i) => (hist[i] += c)));
+    const n = sum(hist), mean = sum(hist.map((c, i) => c * i)) / (n || 1);
+    const wd = weekdayAverages(days);
+    const bestWd = wd.filter(x => x.value != null).sort((a, b) => b.value - a.value)[0];
+    const values = new Map(days.map(d => [d[0], d[1]]));
+    const topValue = hist[6] > 0 ? 6 : 5;
+    const mode = hist.indexOf(Math.max.apply(null, hist));
+    let html = `<section class="card${s.key === primaryRange() ? " wide" : ""}">${cardHead(s, plural(n, "answer") + " on " + plural(days.length, "day"))}`;
+    html += tiles([
+      ["Average", fmt(mean, 2), "out of " + topValue],
+      ["Latest", fmt(days[days.length - 1][1], 1), shortDay(days[days.length - 1][0])],
+      ["Best weekday", bestWd ? bestWd.label : "–", bestWd ? "average " + fmt(bestWd.value, 2) : ""],
+      ["Most common", String(mode), labels[String(mode)] || ""]
+    ]);
+    html += `<div class="chart-title">Daily average over time</div>`;
+    html += `<div class="legend">${days.length > 14 ? `<span><i class="dot" style="background:var(--series-1);opacity:.35"></i>daily average</span><span><i class="line" style="background:var(--series-1)"></i>7-day average</span>` : `<span><i class="line" style="background:var(--series-1)"></i>daily average</span>`}<span><i class="ref"></i>overall average</span></div>`;
+    html += lineChart({ pts: dayPts(days), yMin: 0, yMax: topValue, yTicks: topValue === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5], valueName: "Average", label: s.title + " over time",
+      yFmt: v => fmt(v, 2), ref: { value: mean, label: "avg " + fmt(mean, 2) }, height: 220 });
+    html += `<div class="cols"><div><div class="chart-title">How often you picked each answer</div>`;
+    const items = [];
+    for (let v = topValue; v >= 0; v--) items.push({ label: lbl(v), value: hist[v], valueLabel: pct(hist[v] / (n || 1)), tip: lbl(v) + "\n" + plural(hist[v], "answer") + " (" + pct(hist[v] / (n || 1)) + ")" });
+    html += barList({ items, label: "Answer distribution" });
+    html += `</div><div><div class="chart-title">Average by weekday</div>`;
+    html += columnChart({ items: wd.map(x => ({ label: x.label, value: x.value, tip: x.label + "\nAverage " + fmt(x.value, 2) + "\n" + plural(x.n, "day") })), yMax: topValue, yTicks: topValue === 6 ? [0, 2, 4, 6] : [0, 1, 2, 3, 4, 5], yFmt: v => fmt(v, 2), label: "Average by weekday" });
+    html += `</div></div>`;
+    html += `<div class="chart-title">Every day, coloured by daily average</div>`;
+    html += seqLegend("0", String(topValue));
+    html += calendar({ from: days[0][0], to: days[days.length - 1][0], values, color: v => seqColor(v, 0, topValue), label: s.title + " calendar",
+      tip: (d, v) => prettyDay(d) + "\n" + (v == null ? "No answer" : "Average " + fmt(v, 2) + (labels[String(Math.round(v))] ? " (" + labels[String(Math.round(v))] + ")" : "")) });
+    html += table([{ label: "Date" }, { label: "Average", num: true }, { label: "Answers", num: true }, { label: "Lowest", num: true }, { label: "Highest", num: true }],
+      days.slice().reverse().map(d => [d[0], fmt(d[1], 2), d[2], d[3], d[4]]));
+    return html + `</section>`;
+  }
+
+  function numberCard(s) {
+    const days = filteredDays(s);
+    if (!days.length) return `<section class="card">${cardHead(s)}<p class="empty">No answers in this period.</p></section>`;
+    const vals = days.map(d => d[1]);
+    const mean = avg(vals);
+    const minD = days.reduce((a, b) => (b[3] < a[3] ? b : a)), maxD = days.reduce((a, b) => (b[4] > a[4] ? b : a));
+    const last = days[days.length - 1];
+    const n = sum(days.map(d => d[2]));
+    let html = `<section class="card">${cardHead(s, plural(n, "answer") + " on " + plural(days.length, "day"))}`;
+    html += tiles([
+      ["Latest", fmt(last[1]), shortDay(last[0])],
+      ["Average", fmt(mean, 1), "per day"],
+      ["Lowest", fmt(minD[3]), shortDay(minD[0])],
+      ["Highest", fmt(maxD[4]), shortDay(maxD[0])]
+    ]);
+    html += `<div class="chart-title">Over time</div>`;
+    if (days.length > 14) html += `<div class="legend"><span><i class="dot" style="background:var(--series-1);opacity:.35"></i>daily value</span><span><i class="line" style="background:var(--series-1)"></i>7-day average</span></div>`;
+    html += lineChart({ pts: dayPts(days), valueName: "Value", label: s.title + " over time" });
+    const months = monthBuckets(days, list => ({ value: avg(list.map(d => d[1])), n: list.length }));
+    if (months.length >= 3) {
+      html += `<div class="chart-title">Monthly average</div>`;
+      html += columnChart({ items: months.map(m => ({ label: m.label, value: m.value, tip: monthName(m.key) + "\nAverage " + fmt(m.value, 2) + "\n" + plural(m.n, "day") })), label: "Monthly average", labelWidth: 36 });
+    } else {
+      html += `<div class="chart-title">Average by weekday</div>`;
+      html += columnChart({ items: weekdayAverages(days).map(x => ({ label: x.label, value: x.value, tip: x.label + "\nAverage " + fmt(x.value, 2) + "\n" + plural(x.n, "day") })), label: "Average by weekday" });
+    }
+    html += table([{ label: "Date" }, { label: "Value (daily average)", num: true }, { label: "Answers", num: true }],
+      days.slice().reverse().map(d => [d[0], fmt(d[1], 2), d[2]]));
+    return html + `</section>`;
+  }
+
+  function booleanCard(s) {
+    const days = filteredDays(s);
+    if (!days.length) return `<section class="card">${cardHead(s)}<p class="empty">No answers in this period.</p></section>`;
+    const yesDays = new Set(days.filter(d => d[4] >= 1).map(d => d[0]));
+    const values = new Map(days.map(d => [d[0], d[4] >= 1 ? 1 : 0]));
+    const share = yesDays.size / days.length;
+    const lastDay = days[days.length - 1][0];
+    let html = `<section class="card">${cardHead(s, "answered on " + plural(days.length, "day"))}`;
+    html += tiles([
+      ["Yes", pct(share), fmt(yesDays.size) + " of " + plural(days.length, "day")],
+      ["Current streak", plural(currentRun(yesDays, lastDay), "day"), "up to " + shortDay(lastDay)],
+      ["Longest streak", plural(longestRun(yesDays), "day"), ""]
+    ]);
+    html += `<div class="chart-title">Every day</div>`;
+    html += `<div class="legend"><span><i style="background:var(--series-1)"></i>yes</span><span><i style="background:var(--no)"></i>no</span><span><i style="background:var(--empty)"></i>no answer</span></div>`;
+    html += calendar({ from: days[0][0], to: lastDay, values, color: v => (v ? "var(--series-1)" : "var(--no)"), label: s.title + " calendar",
+      tip: (d, v) => prettyDay(d) + "\n" + (v == null ? "No answer" : v ? "Yes" : "No") });
+    const months = monthBuckets(days, list => ({ value: list.filter(d => d[4] >= 1).length / list.length, n: list.length, yes: list.filter(d => d[4] >= 1).length }));
+    if (months.length >= 2) {
+      html += `<div class="chart-title">Share of answered days with “yes”, per month</div>`;
+      html += columnChart({ items: months.map(m => ({ label: m.label, value: m.value, tip: monthName(m.key) + "\n" + pct(m.value) + " yes\n" + m.yes + " of " + plural(m.n, "answered day") })),
+        yMax: 1, yTicks: [0, 0.5, 1], yFmt: pct, label: "Monthly yes share", labelWidth: 36 });
+    }
+    html += table([{ label: "Date" }, { label: "Answer" }, { label: "Answers that day", num: true }],
+      days.slice().reverse().map(d => [d[0], d[4] >= 1 ? (d[3] >= 1 ? "Yes" : "Yes (and no)") : "No", d[2]]));
+    return html + `</section>`;
+  }
+
+  function textCard(s) {
+    const entries = (s.entries || []).filter(e => inPeriod(e[1]));
+    if (!entries.length) return `<section class="card">${cardHead(s)}<p class="empty">No answers in this period.</p></section>`;
+    const counts = new Map();
+    let words = 0;
+    entries.forEach(e => {
+      const toks = e[2].toLowerCase().replace(/https?:\/\/\S+/g, " ").match(/[\p{L}\p{N}'’]+/gu) || [];
+      words += toks.length;
+      new Set(toks).forEach(t => { t = t.replace(/[’']s$/, ""); if (t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t)) counts.set(t, (counts.get(t) || 0) + 1); });
+    });
+    const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).filter(x => x[1] > 1);
+    const days = new Set(entries.map(e => e[1]));
+    const id = uid();
+    let html = `<section class="card">${cardHead(s, plural(entries.length, "answer") + (s.total > entries.length && state.period === "all" ? " (latest kept)" : ""))}`;
+    html += tiles([["Answers", fmt(entries.length), "on " + plural(days.size, "day")], ["Words per answer", fmt(words / entries.length, 1), "on average"], ["Latest", shortDay(entries[entries.length - 1][1]), ""]]);
+    if (top.length) {
+      html += `<div class="chart-title">Words that come up most (answers mentioning each)</div>`;
+      html += barList({ items: top.map(([wd, c]) => ({ label: wd, value: c, tip: "“" + wd + "”\nin " + plural(c, "answer") + " (" + pct(c / entries.length) + ")" })), label: "Common words" });
+    }
+    html += `<div class="chart-title">Answers, newest first</div>`;
+    html += `<input type="search" placeholder="Search ${fmt(entries.length)} answers…" aria-label="Search answers to ${esc(s.title)}" data-search="${id}">`;
+    html += `<ul class="entries" id="${id}">${entries.slice().reverse().map(e =>
+      `<li data-text="${esc(e[2].toLowerCase())}"><time>${esc(prettyDay(e[1]))}</time>${linkify(e[2])}</li>`).join("")}</ul>`;
+    return html + `</section>`;
+  }
+  function linkify(text) {
+    return esc(text).replace(/(https?:\/\/[^\s<]+|bear:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.length > 48 ? u.slice(0, 46) + "…" : u}</a>`);
+  }
+
+  function locationCard(s) {
+    const pts = (s.points || []).filter(p => inPeriod(p[1]));
+    if (!pts.length) return `<section class="card wide">${cardHead(s)}<p class="empty">No locations shared in this period.</p></section>`;
+    const places = new Map();
+    pts.forEach(p => {
+      const k = p[2].toFixed(2) + "," + p[3].toFixed(2);
+      const e = places.get(k) || { lat: p[2], lng: p[3], n: 0, first: p[1], last: p[1] };
+      e.n++; e.last = p[1]; places.set(k, e);
+    });
+    const top = Array.from(places.values()).sort((a, b) => b.n - a.n);
+    let html = `<section class="card wide">${cardHead(s, plural(pts.length, "location") + " shared")}`;
+    html += tiles([["Shared", fmt(pts.length), "locations"], ["Places", fmt(places.size), "about 1 km apart"], ["Latest", shortDay(pts[pts.length - 1][1]), pts[pts.length - 1][2].toFixed(3) + ", " + pts[pts.length - 1][3].toFixed(3)]]);
+    html += mount((w, el) => {
+      if (window.L) {
+        // Returning null leaves the element alone: Leaflet keeps its own map across window resizes.
+        if (el._map) { el._map.invalidateSize(); return null; }
+        el.innerHTML = `<div class="map"></div>`;
+        {
+          const map = L.map(el.firstChild, { scrollWheelZoom: false });
+          el._map = map;
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" }).addTo(map);
+          const color = getComputedStyle(el).getPropertyValue("--series-1").trim() || "#257de0";
+          top.forEach(p => L.circleMarker([p.lat, p.lng], { radius: clamp(4 + Math.sqrt(p.n) * 2, 5, 18), color: "#fff", weight: 2, fillColor: color, fillOpacity: .85 })
+            .bindTooltip(`${plural(p.n, "visit")}<br>${esc(shortDay(p.first))}${p.first !== p.last ? " – " + esc(shortDay(p.last)) : ""}`).addTo(map));
+          map.fitBounds(L.latLngBounds(top.map(p => [p.lat, p.lng])).pad(0.2), { maxZoom: 13 });
+        }
+        return null;
+      }
+      return scatterMap(top, w);
+    });
+    html += `<div class="chart-title">Most visited places</div>`;
+    html += table([{ label: "Latitude", num: true }, { label: "Longitude", num: true }, { label: "Visits", num: true }, { label: "First" }, { label: "Last" }],
+      top.map(p => [p.lat.toFixed(3), p.lng.toFixed(3), p.n, p.first, p.last])).replace("<details", "<details open");
+    return html + `</section>`;
+  }
+  // Offline fallback: plain equirectangular scatter.
+  function scatterMap(places, w) {
+    const H = 300, pad = 20;
+    const lats = places.map(p => p.lat), lngs = places.map(p => p.lng);
+    let la0 = Math.min.apply(null, lats), la1 = Math.max.apply(null, lats), lo0 = Math.min.apply(null, lngs), lo1 = Math.max.apply(null, lngs);
+    if (la1 - la0 < 0.01) { la0 -= 0.01; la1 += 0.01; }
+    if (lo1 - lo0 < 0.01) { lo0 -= 0.01; lo1 += 0.01; }
+    const k = Math.min((w - 2 * pad) / (lo1 - lo0), (H - 2 * pad) / (la1 - la0));
+    const ox = (w - (lo1 - lo0) * k) / 2, oy = (H - (la1 - la0) * k) / 2;
+    let s = `<svg width="${w}" height="${H}" role="img" aria-label="Places you shared"><rect width="${w}" height="${H}" rx="8" fill="var(--surface-2)"/>`;
+    places.forEach(p => {
+      s += `<circle cx="${ox + (p.lng - lo0) * k}" cy="${H - oy - (p.lat - la0) * k}" r="${clamp(4 + Math.sqrt(p.n) * 2, 4, 16)}" fill="var(--series-1)" fill-opacity=".85" stroke="var(--surface-1)" stroke-width="2" ${tipAttr(p.lat.toFixed(3) + ", " + p.lng.toFixed(3) + "\n" + plural(p.n, "visit"))}/>`;
+    });
+    return s + `<text x="10" y="${H - 10}">Map tiles unavailable offline: dots are placed by latitude and longitude</text></svg>`;
+  }
+
+  // ---------- sections ----------
+
+  function overview() {
+    const act = DATA.activity.filter(a => inPeriod(a[0]));
+    const logged = new Set(act.map(a => a[0]));
+    const total = sum(act.map(a => a[1]));
+    const rowDay = r => (typeof r[0] === "number" ? r[1] : r[0]); // days rows start with the day, entries/points with a timestamp
+    const tracked = Object.values(DATA.series).filter(s => (s.days || s.entries || s.points || []).some(r => inPeriod(rowDay(r)))).length;
+    const maxN = Math.max.apply(null, act.map(a => a[1]).concat([1]));
+    let html = `<section class="card wide overview" id="overview">`;
+    html += tiles([
+      ["Answers", fmt(total), ""],
+      ["Days with answers", fmt(logged.size), act.length ? "since " + shortDay(act[0][0]) : ""],
+      ["Questions answered", fmt(tracked), ""],
+      ["Longest daily run", plural(longestRun(logged), "day"), act.length ? "current: " + plural(currentRun(logged, act[act.length - 1][0]), "day") : ""]
+    ]);
+    if (act.length) {
+      html += `<div class="chart-title">Answers per day</div>`;
+      html += seqLegend("fewer", "more");
+      html += calendar({ from: act[0][0], to: act[act.length - 1][0], values: new Map(act), color: v => seqColor(Math.log(v + 1), 0, Math.log(maxN + 1)),
+        tip: (d, v) => prettyDay(d) + "\n" + (v ? plural(v, "answer") : "No answers"), label: "Answers per day" });
+    }
+    return html + `</section>`;
+  }
+
+  // The 0–5 question the report leads with: mood if it is tracked, else the one answered on most days.
+  function rangesByWeight() {
+    return Object.values(DATA.series).filter(s => s.type === "range" && filteredDays(s).length >= 7)
+      .sort((a, b) => (b.key === "mood") - (a.key === "mood") || filteredDays(b).length - filteredDays(a).length);
+  }
+  function primaryRange() { const r = rangesByWeight()[0]; return r ? r.key : null; }
+
+  // For one 0–5 question, compare its daily average on days you said yes vs no to each yes/no question.
+  function insights() {
+    const ranges = rangesByWeight();
+    const bools = Object.values(DATA.series).filter(s => s.type === "boolean");
+    if (!ranges.length || !bools.length) return "";
+    if (!ranges.find(r => r.key === state.insightKey)) state.insightKey = ranges[0].key;
+    const target = DATA.series[state.insightKey];
+    const tv = new Map(filteredDays(target).map(d => [d[0], d[1]]));
+    const items = [];
+    bools.forEach(b => {
+      const yes = [], no = [];
+      filteredDays(b).forEach(d => { const v = tv.get(d[0]); if (v != null) (d[4] >= 1 ? yes : no).push(v); });
+      if (yes.length >= 3 && no.length >= 3) {
+        const y = avg(yes), n = avg(no);
+        items.push({ label: b.title, yes: y, no: n, tip: b.title + "\n" + target.title + "\nYes days: " + fmt(y, 2) + " (" + plural(yes.length, "day") + ")\nNo days: " + fmt(n, 2) + " (" + plural(no.length, "day") + ")" });
+      }
+    });
+    if (!items.length) return "";
+    items.sort((a, b) => Math.abs(b.yes - b.no) - Math.abs(a.yes - a.no));
+    const max = filteredDays(target).some(d => d[4] > 5) ? 6 : 5;
+    let html = `<h2 id="insights">What lines up with your days</h2><p class="lede">Average daily answer on days you said yes vs no. These are correlations, not causes.</p>`;
+    html += `<section class="card wide"><label class="sub">Compare <select id="insight-key">${ranges.map(r =>
+      `<option value="${esc(r.key)}"${r.key === state.insightKey ? " selected" : ""}>${esc(r.title)}</option>`).join("")}</select></label>`;
+    html += `<div class="legend"><span><i class="dot" style="background:var(--series-1)"></i>days you said yes</span><span><i class="dot" style="background:var(--series-2)"></i>days you said no</span><span>number = yes minus no</span></div>`;
+    html += dumbbell({ items: items.slice(0, 15), min: 0, max, label: "Yes vs no comparison" });
+    html += table([{ label: "Question" }, { label: "Yes days", num: true }, { label: "No days", num: true }, { label: "Difference", num: true }],
+      items.map(i => [i.label, fmt(i.yes, 2), fmt(i.no, 2), fmt(i.yes - i.no, 2)]));
+    return html + `</section>`;
+  }
+
+  const CARD = { range: rangeCard, number: numberCard, boolean: booleanCard, text: textCard, location: locationCard };
+  const slug = id => "g-" + String(id).replace(/[^\w-]/g, "_");
+
+  function render() {
+    mounts = [];
+    let html = `<h2 id="overview-h">Overview</h2><p class="lede">${esc(periodText())}</p>` + overview();
+    html += insights();
+    DATA.groups.forEach(g => {
+      html += `<h2 id="${slug(g.id)}">${esc(g.id === "__other" ? g.title : "/" + g.title)}</h2>${g.description ? `<p class="lede">${esc(g.description)}</p>` : ""}`;
+      html += `<div class="grid">${g.keys.map(k => (CARD[DATA.series[k].type] || textCard)(DATA.series[k])).join("")}</div>`;
+    });
+    if (DATA.missing.length) {
+      html += `<h2>Not answered yet</h2><p class="missing">${DATA.missing.map(m => esc(m.title) + " (/" + esc(m.group) + ")").join(" · ")}</p>`;
+    }
+    app.innerHTML = html;
+    draw();
+    const sel = document.getElementById("insight-key");
+    if (sel) sel.addEventListener("change", () => { state.insightKey = sel.value; render(); });
+  }
+  function draw() {
+    mounts.forEach(m => {
+      const el = document.getElementById(m.id);
+      if (!el) return;
+      const out = m.draw(el.clientWidth, el);
+      if (out != null) el.innerHTML = out;
+    });
+  }
+  function periodText() {
+    const c = cutoff();
+    const first = DATA.activity.length ? DATA.activity[0][0] : null;
+    const start = c && (!first || c > first) ? c : first;
+    return start ? "From " + shortDay(start) + " to " + shortDay(DATA.anchor) : "No answers yet";
+  }
+
+  // ---------- page chrome ----------
+  document.getElementById("title").textContent = "Life of " + (DATA.user.username ? "@" + DATA.user.username : "user " + DATA.user.id);
+  document.getElementById("subtitle").textContent = "LifeSheet report · generated " + new Date(DATA.generatedAt).toLocaleString() +
+    (DATA.from || DATA.to ? " · data " + (DATA.from || "start") + " → " + (DATA.to || "now") : "") + " · days in " + DATA.tz;
+  document.getElementById("footer").textContent = "Each answer is assigned to a day in " + DATA.tz + ". Numbers answered several times a day are averaged per day. Hover any mark for details; every chart has a data table.";
+  const periods = document.getElementById("periods");
+  periods.innerHTML = PERIODS.map(([v, l]) => `<button type="button" data-period="${v}">${l}</button>`).join("");
+  const syncPeriods = () => periods.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.period === state.period)));
+  periods.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.period = b.dataset.period; syncPeriods(); render(); });
+  document.getElementById("toc").innerHTML = `<a href="#overview-h">Overview</a>` + DATA.groups.map(g => `<a href="#${slug(g.id)}">${esc(g.id === "__other" ? "Other" : "/" + g.title)}</a>`).join("");
+  document.addEventListener("input", e => {
+    const id = e.target.getAttribute && e.target.getAttribute("data-search");
+    if (!id) return;
+    const q = e.target.value.trim().toLowerCase();
+    document.getElementById(id).querySelectorAll("li").forEach(li => { li.hidden = q && !li.dataset.text.includes(q); });
+  });
+  let rt;
+  let lastW = window.innerWidth;
+  window.addEventListener("resize", () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(draw, 150); });
+
+  syncPeriods();
+  render();
+})();
+</script>
+</body>
+</html>

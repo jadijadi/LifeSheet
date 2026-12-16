@@ -59,6 +59,33 @@ A multi user expansion of [FxLifeSheet](https://github.com/KrauseFx/FxLifeSheet)
 - The [Telegram bot](https://github.com/KrauseFx/FxLifeSheet/blob/master/worker.ts) for entering data manually
 - The [data visualization](https://github.com/KrauseFx/FxLifeSheet/tree/master/visual_playground), check out the results on [howisFelix.today](https://howisFelix.today)
 - The [database info](https://github.com/KrauseFx/FxLifeSheet/blob/master/db/create_tables.sql)
+- A [report generator](visualizer/) that turns one user's answers into a single HTML page
+
+### Visualize your data
+
+```sh
+source .keys                                  # needs DATABASE_URL
+npm run visualize -- --list-users             # who has data
+npm run visualize -- --user <telegram id>     # writes reports/lifesheet-<id>.html
+npm run visualize -- --user <id> --from 2025-01-01 --to 2025-12-31 --tz Europe/Berlin --out 2025.html
+```
+
+The report reads the user's question list (the same one the bot asks from) to get each question's text,
+type and answer labels, and picks a view per type:
+
+| Type | What you get |
+|---|---|
+| `range` (0–5) | daily average with a 7-day trend line, how often each answer was picked, weekday averages, a year-in-pixels calendar |
+| `number` | latest / average / lowest / highest, values over time, monthly averages |
+| `boolean` | share of yes days, current and longest streaks, a yes/no calendar, monthly yes share |
+| `text` | most common words, every answer with search |
+| `location` | a map of the places shared (OpenStreetMap tiles when online) and the most visited places |
+
+Keys that are not in the question list (importers, retired questions) are typed from what was stored,
+or inferred from the values, and shown under "Other tracked data". The overview shows answers per day,
+and "What lines up with your days" compares a 0–5 answer (mood by default) on yes vs no days of each
+yes/no question. A time filter (30 days, 90 days, 1 year, all time) applies to the whole page, and every
+chart has a data table. Reports contain personal data: `reports/` is git-ignored.
 
 ---
 
