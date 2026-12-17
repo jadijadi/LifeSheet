@@ -307,6 +307,11 @@ function serveReport(req, res, pathname, searchParams) {
     });
 }
 
+// Only reachable from this machine by default (put a reverse proxy in front). Hosts that route
+// traffic to the process themselves, such as Heroku, Railway or a container, need HOST=0.0.0.0.
+const PORT = Number(process.env.PORT) || 3139;
+const HOST = process.env.HOST || "127.0.0.1";
+
 http
   .createServer(function(req, res) {
     let parsed = null;
@@ -327,6 +332,6 @@ http
     res.write(JSON.stringify(lastFetchedData));
     return res.end();
   })
-  .listen(process.env.PORT);
+  .listen(PORT, HOST, () => console.log(`web.js listening on http://${HOST}:${PORT}`));
 
 export {};

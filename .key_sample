@@ -7,6 +7,11 @@ export DATABASE_URL=""
 # Optional: URL to load lifesheet.json from (if not set, uses local lifesheet.json)
 export LIFESHEET_JSON_URL=""
 
+# Optional: where web.js listens (defaults: 3139 on 127.0.0.1, i.e. only behind a reverse proxy on this machine).
+# Heroku, Railway and containers route traffic to the process themselves: set HOST=0.0.0.0 there.
+export PORT=""
+export HOST=""
+
 # Optional: /visualize in the bot replies with a private link to the user's report, served by web.js.
 # Base URL where web.js is reachable (links are only sent when this is set)
 export PUBLIC_URL=""

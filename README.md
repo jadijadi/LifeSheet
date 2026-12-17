@@ -94,6 +94,16 @@ page fresh on each visit, so it always shows the latest answers. To turn it on, 
 where `web.js` is reachable (for example `https://your-app.herokuapp.com`) for both the worker and
 the web process.
 
+`web.js` listens on `127.0.0.1:3139` by default (`HOST`, `PORT`), so on your own server only a reverse
+proxy on the same machine can reach it. Forward just `/report/` to it, for example with Apache:
+
+```apache
+ProxyPass        /report/ http://127.0.0.1:3139/report/
+ProxyPassReverse /report/ http://127.0.0.1:3139/report/
+```
+
+On Heroku, Railway or in a container, set `HOST=0.0.0.0` so the platform can route traffic to it.
+
 - Links are signed and expire (one week by default, `REPORT_LINK_TTL_HOURS`). Changing the user id or
   the expiry in a link breaks the signature. Nothing is stored: sending `/visualize` again gives a new link.
 - The signing key is `REPORT_LINK_SECRET`, or one derived from `TELEGRAM_BOT_TOKEN` if that isn't set.

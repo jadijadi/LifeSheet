@@ -245,6 +245,8 @@ function serveReport(req, res, pathname, searchParams) {
         sendMessagePage(res, 500, "Something went wrong", "The report could not be built right now. Please try again in a minute.");
     });
 }
+var PORT = Number(process.env.PORT) || 3139;
+var HOST = process.env.HOST || "127.0.0.1";
 http
     .createServer(function (req, res) {
     var parsed = null;
@@ -263,5 +265,5 @@ http
     res.write(JSON.stringify(lastFetchedData));
     return res.end();
 })
-    .listen(process.env.PORT);
+    .listen(PORT, HOST, function () { return console.log("web.js listening on http://" + HOST + ":" + PORT); });
 //# sourceMappingURL=web.js.map
