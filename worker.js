@@ -445,7 +445,7 @@ function sendAvailableCommands(ctx) {
     var userId = (_d = (_c = (_b = (_a = ctx.update) === null || _a === void 0 ? void 0 : _a.message) === null || _b === void 0 ? void 0 : _b.from) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : (_f = ctx.from) === null || _f === void 0 ? void 0 : _f.id;
     var replyKeys = function (cmds) {
         ctx.reply("Available commands:").then(function () {
-            ctx.reply("\n\n/skip\n/report\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
+            ctx.reply("\n\n/skip\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
         });
     };
     if (!userId) {
@@ -566,7 +566,7 @@ function initBot() {
         console.log("User wants to graph a specific value " + key);
         printGraph(key, ctx, 100, null, false);
     });
-    bot.hears(/^\/visualize(@\w+)?$/, function (ctx) {
+    bot.hears(/^\/(visualize|report)(@\w+)?$/, function (ctx) {
         ensureUserRegistered(ctx);
         sendReportLink(ctx);
     });

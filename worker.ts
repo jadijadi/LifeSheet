@@ -621,7 +621,7 @@ function sendAvailableCommands(ctx: any) {
   const userId = ctx.update?.message?.from?.id ?? ctx.from?.id;
   const replyKeys = (cmds: { [key: string]: Command }) => {
     ctx.reply("Available commands:").then(() => {
-      ctx.reply("\n\n/skip\n/report\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
+      ctx.reply("\n\n/skip\n/visualize\n\n/" + Object.keys(cmds).join("\n/"));
     });
   };
   if (!userId) {
@@ -770,8 +770,9 @@ function initBot() {
     printGraph(key, ctx, 100, null, false);
   });
 
-  // Has to come before the catch-all survey command handler below
-  bot.hears(/^\/visualize(@\w+)?$/, ctx => {
+  // Has to come before the catch-all survey command handler below.
+  // /report is an older name for the same thing.
+  bot.hears(/^\/(visualize|report)(@\w+)?$/, ctx => {
     ensureUserRegistered(ctx);
     sendReportLink(ctx);
   });

@@ -89,7 +89,7 @@ chart has a data table. Reports contain personal data: `reports/` is git-ignored
 
 #### From Telegram: `/visualize`
 
-Sending `/visualize` to the bot replies with a private link to that user's report. `web.js` builds the
+Sending `/visualize` (or `/report`) to the bot replies with a private link to that user's report. `web.js` builds the
 page fresh on each visit, so it always shows the latest answers. To turn it on, set `PUBLIC_URL` to
 where `web.js` is reachable (for example `https://your-app.herokuapp.com`) for both the worker and
 the web process.
