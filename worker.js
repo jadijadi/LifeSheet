@@ -266,7 +266,6 @@ function triggerNextQuestionFromQueue(ctx) {
             [getButtonText("1", currentQuestion)],
             [getButtonText("0", currentQuestion)]
         ];
-        shuffleArray(allButtons);
         keyboard = Markup.keyboard(allButtons)
             .oneTime()
             .extra();
@@ -303,13 +302,6 @@ function triggerNextQuestionFromQueue(ctx) {
         currentQuestion.type == "range" ||
         currentQuestion.type == "boolean") {
         printGraph(currentQuestion.key, ctx, 0, null, false);
-    }
-}
-function shuffleArray(array) {
-    var _a;
-    for (var i = array.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        _a = [array[j], array[i]], array[i] = _a[0], array[j] = _a[1];
     }
 }
 function insertNewValue(parsedUserValue, ctx, key, type, fakeDate) {

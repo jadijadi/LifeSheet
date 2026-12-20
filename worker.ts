@@ -372,7 +372,7 @@ function triggerNextQuestionFromQueue(ctx: any) {
   }
 
   if (currentQuestion.type == "range") {
-    let allButtons = [
+    const allButtons = [
       [getButtonText("5", currentQuestion)],
       [getButtonText("4", currentQuestion)],
       [getButtonText("3", currentQuestion)],
@@ -380,7 +380,6 @@ function triggerNextQuestionFromQueue(ctx: any) {
       [getButtonText("1", currentQuestion)],
       [getButtonText("0", currentQuestion)]
     ];
-    shuffleArray(allButtons);
     keyboard = Markup.keyboard(allButtons)
       .oneTime()
       .extra();
@@ -420,14 +419,6 @@ function triggerNextQuestionFromQueue(ctx: any) {
     currentQuestion.type == "boolean"
   ) {
     printGraph(currentQuestion.key, ctx, 0, null, false);
-  }
-}
-
-// Taken from https://stackoverflow.com/questions/2450954/how-to-randomize-shuffle-a-javascript-array
-function shuffleArray(array) {
-  for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]];
   }
 }
 
